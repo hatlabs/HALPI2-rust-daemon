@@ -526,6 +526,7 @@ halpid_5.0.0_arm64.deb
 ├── usr/bin/halpi                     (CLI binary)
 ├── etc/halpid/halpid.conf            (default config)
 ├── lib/systemd/system/halpid.service (systemd unit)
+├── usr/lib/systemd/system-shutdown/halpid.shutdown (announces a power-off to the controller)
 └── DEBIAN/
     ├── control                       (package metadata)
     ├── postinst                      (post-install script)

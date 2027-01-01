@@ -1,0 +1,5 @@
+#!/bin/sh
+# Run by systemd as the last shutdown step, with the kind of shutdown as $1.
+# A reboot must not be announced: the controller would cut the power during it.
+[ "$1" = poweroff ] || exit 0
+exec /usr/bin/halpid --conf /etc/halpid/halpid.conf --request-shutdown
