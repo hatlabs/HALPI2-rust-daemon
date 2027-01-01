@@ -164,6 +164,12 @@ halpid --conf /etc/halpid/halpid.conf \
        --poweroff /sbin/poweroff
 ```
 
+### Power-off Announcement
+
+The package installs a systemd shutdown hook, `/usr/lib/systemd/system-shutdown/halpid.shutdown`. As the last step of a power-off, it runs `halpid --request-shutdown` to tell the controller that the host is turning off. On modules whose 3.3 V output stays up after a power-off, the controller needs this to know when to cut the power. The hook does nothing on a reboot.
+
+The hook reads the I2C bus and address from `/etc/halpid/halpid.conf`. Set them there even if the service gets them from command-line options.
+
 ## HTTP API
 
 The daemon exposes a RESTful API on a Unix socket (default: `/run/halpid/halpid.sock`).

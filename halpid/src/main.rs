@@ -49,6 +49,10 @@ struct Cli {
     /// Poweroff command (empty string for dry-run)
     #[arg(long)]
     poweroff: Option<String>,
+
+    /// Tell the controller that the host is powering off, then exit
+    #[arg(long)]
+    request_shutdown: bool,
 }
 
 #[tokio::main]
@@ -109,16 +113,27 @@ async fn main() {
     );
 
     // Open I2C device
-    let device = match HalpiDevice::new(config.i2c_bus, config.i2c_addr) {
+    let mut device = match HalpiDevice::new(config.i2c_bus, config.i2c_addr) {
         Ok(dev) => {
             info!("Opened I2C device");
-            Arc::new(Mutex::new(dev))
+            dev
         }
         Err(e) => {
             error!("Failed to open I2C device: {}", e);
             std::process::exit(1);
         }
     };
+
+    if cli.request_shutdown {
+        if let Err(e) = device.request_shutdown() {
+            error!("Failed to request shutdown: {}", e);
+            std::process::exit(1);
+        }
+        info!("Shutdown requested");
+        return;
+    }
+
+    let device = Arc::new(Mutex::new(device));
 
     // Derive LED count from hardware version
     let num_leds = {
@@ -254,6 +269,7 @@ mod tests {
         assert!(cli.blackout_time_limit.is_none());
         assert!(cli.blackout_voltage_limit.is_none());
         assert!(cli.poweroff.is_none());
+        assert!(!cli.request_shutdown);
     }
 
     #[test]
@@ -308,6 +324,12 @@ mod tests {
     fn test_cli_poweroff_empty_for_dry_run() {
         let cli = Cli::try_parse_from(["halpid", "--poweroff", ""]).unwrap();
         assert_eq!(cli.poweroff, Some("".to_string()));
+    }
+
+    #[test]
+    fn test_cli_request_shutdown() {
+        let cli = Cli::try_parse_from(["halpid", "--request-shutdown"]).unwrap();
+        assert!(cli.request_shutdown);
     }
 
     #[test]
